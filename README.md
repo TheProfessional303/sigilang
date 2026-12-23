@@ -20,4 +20,4 @@ python3 sigilang_transpiler.py demo.sgl
 Made by: Rushil Kasam (TheProfessional303)
 Coding: Google Gemini™
 
-# Thank you for using SigiLang.
+### Thank you for using SigiLang. I hope you have a great time with it.
