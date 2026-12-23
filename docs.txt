@@ -1,0 +1,232 @@
+SIGILANG v0.4 DEVELOPER MANUAL
+A complete guide to SigiLang's sigil-driven syntax, scoping rules, object-oriented classes, built-in game module, and starter skeletons.
+
+
+1. QUICK START & RUNNING SIGILANG
+
+SigiLang runs on standard Python 3 with zero external packages (tkinter is included by default on macOS and Windows).
+
+# Open the interactive sgl> REPL shell
+python3 sigilang_transpiler.py
+
+# Run a .sgl script file
+python3 sigilang_transpiler.py examples/gd_mini.sgl
+
+# Optional permanent terminal shortcut (`runsgl` on macOS / Linux)
+echo "alias runsgl='python3 $(pwd)/sigilang_transpiler.py'" >> ~/.zshrc && source ~/.zshrc
+
+The 7 Core Sigils (every statement begins with an uppercase sigil + `=` and ends with `;`):
+  V =   Variables, collections, mutations & scope links       (Example: V = hp: 100;)
+  F =   Functions (make_func, calls, del_func) & imports      (Example: F = import game as g;)
+  C =   Classes & object blueprints                           (Example: C = make_class Hero( name ) { ... })
+  I =   Conditionals (I =, OR, ELSE)                          (Example: I = ( hp > 0 ) { ... })
+  L =   Loops (for, while, forever, break;)                   (Example: L = for ( 0 , 5 , + 1 , i ) { ... })
+  T =   Error handling (T = { ... } CATCH ( err ))            (Example: T = { V = x: 1 / 0; } CATCH ( e ) { ... })
+  H =   Live parameter & signature inspector                  (Example: H = g . rect;)
+
+
+2. THE GOLDEN RULE: SPACED SYNTAX
+
+SigiLang's lexer splits tokens by whitespace first. Always put spaces around operators, dots (.), colons (:), commas (,), and inside brackets.
+
+  Math & Operators     | VALID: V = x: ( 5 + 3 ) * 2;              | INVALID: V = x:(5+3)*2;
+  Conditionals         | VALID: I = ( x >= 10 and y != 0 ) {       | INVALID: I = (x>=10 and y!=0) {
+  Function Arguments   | VALID: F = print( "Hi" , name );          | INVALID: F = print("Hi",name);
+  Module / Object Dots | VALID: F = g . rect( 0 , 0 , 40 , 40 , "cyan" ); | INVALID: F = g.rect(0,0,40,40,"cyan");
+  Negative Numbers     | VALID: V = neg: 5-;                       | INVALID: V = neg: -5;
+
+Note: Function call opening parentheses attach directly to the function name: print( ... ). Comments (//) inside double-quoted strings are preserved safely.
+
+
+3. STARTER SKELETONS
+
+Basic Script Skeleton:
+V = app_name: "My SigiLang App";
+V = counter: 0;
+
+F = make_func greet( user ) {
+    F = print( "Hello," , user );
+}
+
+F = greet( "Developer" );
+L = for ( 0 , 3 , + 1 , i ) {
+    V = counter: ( + 1 );
+    F = print( "Tick:" , counter );
+}
+
+Interactive CLI Loop Skeleton:
+V = running: 1;
+
+L = while ( running == 1 ) {
+    V = cmd: F = input( "Command (hi / quit): " );
+    I = ( cmd == "hi" ) {
+        F = print( "Hey there!" );
+    } OR ( cmd == "quit" ) {
+        V = running: 0;
+    } ELSE {
+        F = print( "Unknown command:" , cmd );
+    }
+}
+
+60-FPS 2D Game Loop Skeleton:
+F = import game as g;
+F = g . window( 640 , 480 , "My SigiLang Game" );
+
+V = x: 300;
+V = y: 220;
+
+L = while ( g . is_open() == 1 ) {
+    I = ( g . key( "LEFT" ) == 1 ) { V = x: ( - 5 ); }
+    I = ( g . key( "RIGHT" ) == 1 ) { V = x: ( + 5 ); }
+
+    F = g . clear( "black" );
+    F = g . rect( x , y , 40 , 40 , "cyan" );
+    F = g . update();
+}
+
+
+4. VARIABLES, COLLECTIONS & MUTATIONS (`V =`)
+
+// Primitives & Postfix Negative Numbers
+V = count: 10;
+V = ratio: 3.14;
+V = offset: 25-;                      // Equals -25
+V = label: "Line 1\nLine 2";          // Supports \n, \t, \", \\
+V = active: 1;                        // 1 = true, 0 = false
+
+// Collections
+V = empty_list: ( );
+V = single_list: ( 42 , );            // Trailing comma marks a 1-item list
+V = nums: ( 10 , 20 , 30 );           // List
+V = tags: [ "a" , "b" ];              // Set
+V = stats: { "hp": 100 , "mp": 50 };  // Dictionary
+
+// Nested Indexing & Updates
+V = matrix: ( ( 1 , 2 ) , ( 3 , 4 ) );
+V = matrix[ 1 ][ 0 ]: 99;
+V = stats[ "hp" ]: 85;
+
+// In-Place Mutations: V = target: ( OP value );
+V = count: ( + 5 );                   // Adds 5 -> 15
+V = count: ( ** 2 );                  // Raises to power 2 -> 225
+V = nums: ( + 40 );                   // Appends 40 to list
+V = tags: ( + "c" );                  // Adds "c" to set
+V = tags: ( - "a" );                  // Removes "a" from set
+
+
+5. SCOPE RULES (`V = global` & `V = class`)
+
+Writing `V = x: 10;` inside a function or class method always creates a local variable unless you link an outer variable first:
+  * `V = global var_name;` (or `V = global var_name as alias;`) links a global variable inside a function.
+  * `V = class prop_name;` (or `V = class prop_name as alias;`) links an instance property inside a class method.
+
+V = high_score: 0;
+
+F = make_func record_score( val ) {
+    V = global high_score;
+    I = ( val > high_score ) {
+        V = high_score: val;
+    }
+}
+
+
+6. CONDITIONALS (`I =`) & LOOPS (`L =`)
+
+Operator Precedence (Highest to Lowest): ** -> * / % -> + - -> == != < > <= >= -> not -> and -> or
+
+// Conditionals
+I = ( hp > 0 and not ( stunned == 1 ) ) {
+    F = print( "Ready!" );
+} OR ( hp > 0 ) {
+    F = print( "Stunned!" );
+} ELSE {
+    F = print( "Defeated." );
+}
+
+// For Loop: L = for ( start , end , step_op step_val , var )
+L = for ( 0 , 10 , + 2 , n ) {
+    F = print( n );                   // Prints 0, 2, 4, 6, 8
+}
+
+// While & Forever Loops with break;
+V = ticks: 0;
+L = forever {
+    V = ticks: ( + 1 );
+    I = ( ticks == 5 ) { break; }
+}
+
+
+7. FUNCTIONS, BUILT-INS & IMPORTS (`F =`)
+
+F = make_func calc_area( number:w , number:h ) {
+    return w * h;
+}
+
+V = area: calc_area( 4 , 5 );
+F = print( "Area:" , F = calc_area( 4 , 5 ) );
+F = del_func calc_area;
+
+// Import built-in `game` or Python standard library modules
+F = import math as m;
+F = import random as r;
+F = print( m . sqrt( 81 ) , r . randint( 1 , 10 ) );
+
+Built-in Python functions available directly: print(), input(), len(), int(), float(), str(), abs(), round(), min(), max(), and exec().
+
+
+8. CLASSES & METHODS (`C =`)
+
+Top-level `V =` assignments inside `C = make_class` become instance properties, and `F = make_func` definitions become methods. Instantiate objects using `new ClassName( ... )`.
+
+C = make_class Enemy( kind , start_hp ) {
+    V = name: kind;
+    V = hp: start_hp;
+
+    F = make_func hit( dmg ) {
+        V = class hp;
+        V = hp: ( - dmg );
+        return hp;
+    }
+}
+
+V = slime: new Enemy( "Slime" , 30 );
+F = print( slime . name , "HP left:" , slime . hit( 12 ) );
+C = del_class Enemy;
+
+
+9. ERROR HANDLING (`T =`) & LIVE HELP (`H =`)
+
+T = {
+    V = crash: 10 / 0;
+} CATCH ( err ) {
+    F = print( "Caught safely:" , err );
+}
+
+// Print parameter counts and names
+H = Enemy;
+H = g . circle;
+
+
+10. BUILT-IN `game` MODULE REFERENCE
+
+Import with: F = import game as g;
+
+  g . window( w , h , title )       Opens the game window and drawing canvas.
+  g . clear( color )                Clears the canvas and sets the background color.
+  g . rect( x , y , w , h , color ) Draws a filled rectangle with top-left corner at (x, y).
+  g . circle( x , y , r , color )   Draws a filled circle centered at (x, y).
+  g . text( x , y , msg , color )   Draws bold Courier text centered at (x, y).
+  g . key( key_name )               Returns 1 if key is held ("space", "LEFT", "RIGHT", "Up", "R"), else 0.
+  g . mouse_x() / g . mouse_y()     Returns current cursor X or Y pixel coordinate.
+  g . mouse_down()                  Returns 1 while left mouse button is pressed, else 0.
+  g . is_open()                     Returns 1 while window stays open; 0 when closed.
+  g . update()                      Renders the frame and paces the loop at ~60 FPS.
+
+
+11. DEBUGGING CHECKLIST
+
+  Invalid or unspaced token   -> Missing spaces around operators, dots, or brackets. Change `x:5+2;` to `x: 5 + 2;` and `g.rect` to `g . rect`.
+  Expected ';', got ...       -> Missing semicolon `;` at the end of a statement.
+  KeyError in function/method -> Forgot `V = global name;` or `V = class prop;` before mutating an outer variable.
+  Negative number syntax err  -> Place minus after digits (`5-`) instead of `-5`.
+  Math error on `( a + b )`   -> Parentheses without commas create a 1-item list `[a + b]`. Store math in a variable first (`V = sum: a + b;`).
