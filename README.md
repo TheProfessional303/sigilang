@@ -14,3 +14,10 @@ python3 sigilang_transpiler.py
 
 # Run a .sgl file
 python3 sigilang_transpiler.py demo.sgl
+```
+
+## Credits
+Made by: Rushil Kasam (TheProfessional303)
+Coding: Google Gemini™
+
+# Thank you for using SigiLang.
