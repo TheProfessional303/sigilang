@@ -13,7 +13,7 @@ Zero external dependencies—runs directly on standard Python 3 (`tkinter` inclu
 python3 sigilang_transpiler.py
 
 # Run a .sgl file
-python3 sigilang_transpiler.py ???.py
+python3 sigilang_transpiler.py ---.py
 ```
 
 ## Credits
