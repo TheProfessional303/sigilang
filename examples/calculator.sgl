@@ -1,0 +1,70 @@
+// ================================================================
+// SigiLang v0.4 Example: Interactive CLI Calculator
+// Run with: python3 sigilang_transpiler.py examples/calculator.sgl
+// ================================================================
+
+F = import math as m;
+
+V = running: 1;
+V = last_ans: 0;
+
+F = make_func calculate( a , op , b ) {
+    I = ( op == "+" ) { return a + b; }
+    I = ( op == "-" ) { return a - b; }
+    I = ( op == "*" ) { return a * b; }
+    I = ( op == "/" ) { return a / b; }
+    I = ( op == "%" ) { return a % b; }
+    I = ( op == "**" ) { return a ** b; }
+    return "UNKNOWN_OP";
+}
+
+F = print( "========================================" );
+F = print( "   SigiLang v0.4 Scientific Calculator  " );
+F = print( "========================================" );
+F = print( "Operators: +  -  *  /  %  **  sqrt" );
+F = print( "Tip: Type 'ans' to reuse your last result!" );
+
+L = while ( running == 1 ) {
+    T = {
+        F = print( "" );
+        V = raw1: F = input( "First number (or 'quit'): " );
+
+        I = ( raw1 == "quit" or raw1 == "exit" ) {
+            V = running: 0;
+            F = print( "Goodbye!" );
+        } ELSE {
+            V = num1: 0;
+            I = ( raw1 == "ans" ) {
+                V = num1: last_ans;
+            } ELSE {
+                V = num1: float( raw1 );
+            }
+
+            V = op: F = input( "Operator (+, -, *, /, %, **, sqrt): " );
+
+            I = ( op == "sqrt" ) {
+                V = res: m . sqrt( num1 );
+                V = last_ans: res;
+                F = print( "Result: sqrt(" , num1 , ") =" , res );
+            } ELSE {
+                V = raw2: F = input( "Second number: " );
+                V = num2: 0;
+                I = ( raw2 == "ans" ) {
+                    V = num2: last_ans;
+                } ELSE {
+                    V = num2: float( raw2 );
+                }
+
+                V = res: calculate( num1 , op , num2 );
+                I = ( res == "UNKNOWN_OP" ) {
+                    F = print( "[Error] Unsupported operator:" , op );
+                } ELSE {
+                    V = last_ans: res;
+                    F = print( "Result:" , num1 , op , num2 , "=" , res );
+                }
+            }
+        }
+    } CATCH ( err ) {
+        F = print( "[Calc Error]" , err );
+    }
+}
